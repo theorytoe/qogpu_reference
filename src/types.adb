@@ -1,29 +1,32 @@
 package body Types is
+   pragma SPARK_Mode (On);
+
 
    ---------------------------------------------------------------------
    --  3x3 minor of a 4x4 matrix: the entries with Row and Col removed.
    --  Used by Det (Mat4) and the adjugate inverse below.
    ---------------------------------------------------------------------
 
-   function Minor3 (M : Mat4; Row, Col : Positive) return Mat3 is
+      function Minor3
+      (M : Mat4; Row, Col : Mat4_Index) return Mat3
+   is
       R : Mat3;
-      I : Positive := 1;
    begin
-      for Mi in 1 .. 4 loop
-         if Mi /= Row then
+      for I in Mat3_Index loop
+         for J in Mat3_Index loop
             declare
-               J : Positive := 1;
+               -- Skip the row and column being removed.
+               Source_Row : constant Mat4_Index :=
+                  (if I < Row then I else I + 1);
+
+               Source_Col : constant Mat4_Index :=
+                  (if J < Col then J else J + 1);
             begin
-               for Mj in 1 .. 4 loop
-                  if Mj /= Col then
-                     R (I, J) := M (Mi, Mj);
-                     J := J + 1;
-                  end if;
-               end loop;
+               R (I, J) := M (Source_Row, Source_Col);
             end;
-            I := I + 1;
-         end if;
+         end loop;
       end loop;
+
       return R;
    end Minor3;
 

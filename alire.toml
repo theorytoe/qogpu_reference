@@ -17,3 +17,6 @@ objloader = "~0.1.0-dev"
 
 [[pins]]
 objloader = { url='https://github.com/theorytoe/objloader' }
+
+[[depends-on]]
+gnatprove = "^16.1.0"
