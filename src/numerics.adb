@@ -1,11 +1,10 @@
-with Ada.Unchecked_Conversion;
 with Interfaces;
 
-package body Numerics is
+package body Numerics with SPARK_Mode is
 
    --  Internal CORDIC datapath: a 32-bit register pattern holding a raw
-   --  fixed-point value with 24 fraction bits and 6 integer bits (range
-   --  about +/-32.0, covering pre-fold angles up to ~5 turns). Add and
+   --  fixed-point value with 24 fraction bits and a signed range
+   --  from -128.0 to just below +128.0. Add and
    --  subtract on the modular type produce the two's-complement pattern a
    --  signed adder would, and modular 'Shift_Right_Arithmetic is the
    --  sign-replicating shifter -- so add/subtract + shift are the only
@@ -18,9 +17,12 @@ package body Numerics is
    use type Raw;
    use Interfaces;
 
-   --  Reinterpret the same register bits as signed at the I/O ports.
-   function To_Pattern is new Ada.Unchecked_Conversion (I32, Raw);
-   function To_Signed is new Ada.Unchecked_Conversion (Raw, I32);
+   --  Encode and decode signed values without unchecked conversions.
+   function To_Pattern (V : I32) return Raw is (Raw'Mod (V));
+
+   function To_Signed (V : Raw) return I32 is
+      (if V < 16#8000_0000# then I32 (V)
+       else I32 (V - 16#8000_0000#) + I32'First);
 
    function Is_Neg (V : Raw) return Boolean is
       (V >= 16#8000_0000#);
@@ -79,8 +81,7 @@ package body Numerics is
       --  representation access (real value -> count of quanta); the shift
       --  widens 16 fraction bits to 24.
       Z : Raw :=
-         Shift_Left (To_Pattern (I32 (Angle / Fixed_16_16'Small)), 8);
-
+	Shift_Left (To_Pattern (I32 (Angle / Quantum)), 8);
       X      : Raw := Gain;
       Y      : Raw := 0;
       X_Old  : Raw;
